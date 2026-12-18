@@ -722,7 +722,7 @@
       <button class="btn ghost" data-a="export-csv">Vie taulukkona (CSV)</button>
       <div style="height:22px"></div>
       <button class="btn danger" data-a="reset">Poista kaikki tiedot</button>
-      <p class="muted small" style="text-align:center;margin-top:18px">Toistot · versio 3</p>`;
+      <p class="muted small" style="text-align:center;margin-top:18px">Toistot · versio 4</p>`;
   }
   function fillPersistStatus() {
     const el = $('#persist');
@@ -855,6 +855,8 @@
     },
     'del-set'(el) {
       const i = db.sets.findIndex((x) => x.id === el.dataset.id); if (i < 0) return;
+      const cand = db.sets[i]; const ce = exById(cand.ex);
+      if (!confirm(`Poistetaanko sarja ${fmtSet(cand)}${ce ? ` (${ce.name})` : ''}?`)) return;
       const [removed] = db.sets.splice(i, 1);
       ui.newId = null; delete ui.form[removed.ex];
       save(); render();
@@ -904,7 +906,7 @@
     'sess-del'(el) {
       const sess = sessById(el.dataset.id); if (!sess) return;
       const n = sessSets(sess.id).length;
-      if (!confirm(`Poistetaanko treeni ${dayLabel(sess.date, true)} (${n} sarjaa)? Tätä ei voi perua.`)) return;
+      if (!confirm(`Poistetaanko treeni ${dayLabel(sess.date, true)} (${nSets(n)})? Tätä ei voi perua.`)) return;
       db.sessions = db.sessions.filter((x) => x.id !== sess.id);
       db.sets = db.sets.filter((s) => s.session !== sess.id);
       if (db.active === sess.id) db.active = null;
@@ -960,7 +962,7 @@
     'ex-del'(el) {
       const e = exById(el.dataset.id); if (!e) return;
       const n = db.sets.filter((s) => s.ex === e.id).length;
-      if (!confirm(n ? `Poistetaanko ${e.name} ja sen ${n} sarjaa? Tätä ei voi perua.` : `Poistetaanko ${e.name}?`)) return;
+      if (!confirm(n ? `Poistetaanko ${e.name} ja sen ${nSets(n)}? Tätä ei voi perua.` : `Poistetaanko ${e.name}?`)) return;
       db.exercises = db.exercises.filter((x) => x.id !== e.id);
       db.sets = db.sets.filter((s) => s.ex !== e.id);
       db.templates.forEach((t) => { t.exercises = t.exercises.filter((id) => id !== e.id); });
@@ -990,6 +992,7 @@
     import() { $('#importFile').value = ''; $('#importFile').click(); },
     reset() {
       if (!confirm('Poistetaanko kaikki treenit, liikkeet ja salit? Tätä ei voi perua.')) return;
+      if (!confirm('Oletko varma? Kaikki merkinnät häviävät pysyvästi, ellei sinulla ole varmuuskopiota.')) return;
       db = emptyDb(); ui.sub = null; ui.form = {}; ui.openEx = null; save(); render(); toast('Kaikki tiedot poistettu');
     },
   };
