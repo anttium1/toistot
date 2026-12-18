@@ -1,6 +1,6 @@
 // Toistot – service worker: pitää sovelluksen tiedostot puhelimessa, jotta se toimii ilman nettiä.
 // Kun päivität sovellusta, nosta versionumeroa, niin vanha välimuisti siivotaan pois.
-const CACHE = 'toistot-v2';
+const CACHE = 'toistot-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

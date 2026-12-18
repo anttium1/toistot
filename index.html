@@ -220,13 +220,13 @@
   }
   const lc = (k) => { const s = dayLabel(k); return s === 'Tänään' || s === 'Eilen' ? s.toLowerCase() : s; };
   const nSets = (n) => (n === 1 ? '1 sarja' : `${n} sarjaa`);
-  const fmtSet = (s) => (s.w > 0 ? `${fmtNum(s.w)} kg × ${s.r}` : `${s.r} toistoa`);
+  const fmtSet = (s) => (s.w > 0 ? `${s.r} × ${fmtNum(s.w)} kg` : `${s.r} toistoa`);
   function summarize(sets) {
     if (!sets || !sets.length) return '';
     if (sets.every((s) => s.w === sets[0].w)) {
-      return sets[0].w > 0 ? `${fmtNum(sets[0].w)} kg × ${sets.map((s) => s.r).join(', ')}` : `${sets.map((s) => s.r).join(', ')} toistoa`;
+      return sets[0].w > 0 ? `${sets.map((s) => s.r).join(', ')} × ${fmtNum(sets[0].w)} kg` : `${sets.map((s) => s.r).join(', ')} toistoa`;
     }
-    return sets.map((s) => (s.w > 0 ? `${fmtNum(s.w)}×${s.r}` : `${s.r}`)).join(', ');
+    return sets.map((s) => (s.w > 0 ? `${s.r}×${fmtNum(s.w)}` : `${s.r}`)).join(', ');
   }
   const better = (a, b) => a.w > b.w || (a.w === b.w && a.r > b.r);
 
@@ -518,7 +518,7 @@
     const cur = setsIn(sess.id, exId);
     const lt = lastTime(exId, sess);
     const last = lt ? lt.sets : [];
-    const cnt = cur.length && last.length ? `${cur.length} / ${last.length}` : cur.length ? `${cur.length} sarjaa` : last.length ? `0 / ${last.length}` : '';
+    const cnt = cur.length && last.length ? `${cur.length} / ${last.length}` : cur.length ? nSets(cur.length) : last.length ? `0 / ${last.length}` : '';
     const open = ui.openEx === exId;
     let h = `<div class="card ex-card"><button class="ex-toggle" data-a="open-ex" data-id="${exId}">
       <div class="meta"><div class="nm">${esc(e.name)}</div>${open ? '' : `<div class="sm">${lt ? 'Viime: ' + summarize(last) : 'Ensimmäinen kerta'}</div>`}</div>
@@ -541,16 +541,16 @@
       h += `</div>`;
     }
     h += `<div class="steppers">
-        <div class="stepper"><label for="w">Paino (kg)</label><div class="row">
-          <button data-a="step" data-f="w" data-d="-1" aria-label="Vähennä painoa">−</button>
-          <input id="w" inputmode="decimal" autocomplete="off" value="${fmtNum(f.w)}">
-          <button data-a="step" data-f="w" data-d="1" aria-label="Lisää painoa">+</button></div>
-          <div class="note" id="wnote">${f.w > 0 ? '' : 'oma paino'}</div></div>
         <div class="stepper"><label for="r">Toistot</label><div class="row">
           <button data-a="step" data-f="r" data-d="-1" aria-label="Vähennä toistoja">−</button>
           <input id="r" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="${f.r}">
           <button data-a="step" data-f="r" data-d="1" aria-label="Lisää toistoja">+</button></div>
           <div class="note"></div></div>
+        <div class="stepper"><label for="w">Paino (kg)</label><div class="row">
+          <button data-a="step" data-f="w" data-d="-1" aria-label="Vähennä painoa">−</button>
+          <input id="w" inputmode="decimal" autocomplete="off" value="${fmtNum(f.w)}">
+          <button data-a="step" data-f="w" data-d="1" aria-label="Lisää painoa">+</button></div>
+          <div class="note" id="wnote">${f.w > 0 ? '' : 'oma paino'}</div></div>
       </div>
       <button class="btn primary" data-a="log">Lisää sarja ${cur.length + 1}</button>
       ${cur.length ? '' : `<button class="link danger" data-a="sess-rm-ex" data-id="${exId}">Poista liike tästä treenistä</button>`}
@@ -722,7 +722,7 @@
       <button class="btn ghost" data-a="export-csv">Vie taulukkona (CSV)</button>
       <div style="height:22px"></div>
       <button class="btn danger" data-a="reset">Poista kaikki tiedot</button>
-      <p class="muted small" style="text-align:center;margin-top:18px">Toistot · versio 2</p>`;
+      <p class="muted small" style="text-align:center;margin-top:18px">Toistot · versio 3</p>`;
   }
   function fillPersistStatus() {
     const el = $('#persist');
@@ -871,6 +871,8 @@
     },
     'sess-rm-ex'(el) {
       const sess = activeSess(); if (!sess) return;
+      const e = exById(el.dataset.id);
+      if (!confirm(`Poistetaanko ${e ? e.name : 'liike'} tästä treenistä? Liike säilyy treenipohjassa ja Ohjelma-välilehdellä.`)) return;
       sess.exercises = sess.exercises.filter((id) => id !== el.dataset.id);
       ui.openEx = null; save(); render();
     },
@@ -913,7 +915,10 @@
     'tpl-new'(el) { ui.draft = { id: null, name: '', exercises: [] }; ui.draftFrom = el.dataset.from || 'program'; ui.tab = 'program'; ui.sub = { t: 'tpl' }; render(); window.scrollTo(0, 0); },
     'tpl-edit'(el) { const t = tplById(el.dataset.id); if (!t) return; ui.draft = { id: t.id, name: t.name, exercises: t.exercises.slice() }; ui.draftFrom = 'program'; ui.sub = { t: 'tpl' }; render(); window.scrollTo(0, 0); },
     'tpl-add'(el) { ui.draft.exercises.push(el.dataset.id); render(); },
-    'tpl-rm'(el) { ui.draft.exercises = ui.draft.exercises.filter((id) => exById(id)); ui.draft.exercises.splice(Number(el.dataset.i), 1); render(); },
+    'tpl-rm'(el) {
+      const id = ui.draft.exercises.filter((x) => exById(x))[Number(el.dataset.i)]; const e = exById(id);
+      if (!confirm(`Poistetaanko ${e ? e.name : 'liike'} tästä treenistä?`)) return;
+      ui.draft.exercises = ui.draft.exercises.filter((id) => exById(id)); ui.draft.exercises.splice(Number(el.dataset.i), 1); render(); },
     'tpl-up'(el) { const a = ui.draft.exercises = ui.draft.exercises.filter((id) => exById(id)); const i = Number(el.dataset.i); if (i > 0) [a[i - 1], a[i]] = [a[i], a[i - 1]]; render(); },
     'tpl-down'(el) { const a = ui.draft.exercises = ui.draft.exercises.filter((id) => exById(id)); const i = Number(el.dataset.i); if (i < a.length - 1) [a[i + 1], a[i]] = [a[i], a[i + 1]]; render(); },
     'tpl-save'() {
@@ -971,13 +976,13 @@
       if (ok) { db.lastBackup = Date.now(); save(); render(); toast('Varmuuskopio tehty'); }
     },
     async 'export-csv'() {
-      const rows = [['päivä', 'kello', 'treeni', 'sali', 'liike', 'sarja', 'paino_kg', 'toistot'].join(';')];
+      const rows = [['päivä', 'kello', 'treeni', 'sali', 'liike', 'sarja', 'toistot', 'paino_kg'].join(';')];
       for (const sess of index().sorted) {
         const counter = new Map();
         for (const s of sessSets(sess.id)) {
           const n = (counter.get(s.ex) || 0) + 1; counter.set(s.ex, n);
           const e = exById(s.ex);
-          rows.push([sess.date, hhmm(s.ts), csvCell(sess.name), csvCell(gymName(sess.gym)), csvCell(e ? e.name : '?'), n, fmtNum(s.w), s.r].join(';'));
+          rows.push([sess.date, hhmm(s.ts), csvCell(sess.name), csvCell(gymName(sess.gym)), csvCell(e ? e.name : '?'), n, s.r, fmtNum(s.w)].join(';'));
         }
       }
       await shareOrDownload(`toistot-${todayKey()}.csv`, '\ufeff' + rows.join('\n'), 'text/csv');
